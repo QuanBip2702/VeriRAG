@@ -1,0 +1,12 @@
+services:
+  verirag:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      VERIRAG_DB_PATH: /data/verirag.sqlite
+    volumes:
+      - verirag_data:/data
+
+volumes:
+  verirag_data:

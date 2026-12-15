@@ -1,0 +1,46 @@
+{
+  "corpus_documents": 6,
+  "corpus_chunks": 12,
+  "total_cases": 16,
+  "results": [
+    {
+      "mode": "bm25",
+      "total_cases": 16,
+      "answerable_cases": 14,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr_at_5": 1.0,
+      "avg_faithfulness": 1.0,
+      "avg_citation_precision": 1.0,
+      "abstention_accuracy": 0.938,
+      "p50_latency_ms": 0.14,
+      "p95_latency_ms": 0.3
+    },
+    {
+      "mode": "dense",
+      "total_cases": 16,
+      "answerable_cases": 14,
+      "recall_at_1": 0.929,
+      "recall_at_3": 1.0,
+      "mrr_at_5": 0.952,
+      "avg_faithfulness": 1.0,
+      "avg_citation_precision": 1.0,
+      "abstention_accuracy": 0.875,
+      "p50_latency_ms": 0.14,
+      "p95_latency_ms": 0.18
+    },
+    {
+      "mode": "hybrid_rrf",
+      "total_cases": 16,
+      "answerable_cases": 14,
+      "recall_at_1": 0.929,
+      "recall_at_3": 1.0,
+      "mrr_at_5": 0.952,
+      "avg_faithfulness": 1.0,
+      "avg_citation_precision": 1.0,
+      "abstention_accuracy": 0.938,
+      "p50_latency_ms": 0.14,
+      "p95_latency_ms": 0.16
+    }
+  ]
+}

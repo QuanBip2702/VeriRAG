@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeriRAG — Grounded Hybrid RAG &amp; Evaluation Workbench</title>
+<style>
+  :root { --bg: #0b1120; --card: #111a2e; --border: #23304f; --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select, textarea, button { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+  input[type="text"] { flex: 1; min-width: 240px; }
+  button { background: var(--accent); color: #082f49; font-weight: 700; cursor: pointer; border: none; }
+  button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e293b; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+  pre { white-space: pre-wrap; background: #090f1d; padding: 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>VeriRAG Workbench</h1>
+    <p class="sub">Hybrid BM25 + Dense Vector + Reciprocal Rank Fusion with Claim-Level Citation Verification</p>
+  </div>
+  <div class="card">
+    <div class="row">
+      <input id="q" type="text" value="Which CIDR flag is required during kubeadm init for Flannel CNI?" placeholder="Ask the indexed corpus...">
+      <select id="mode">
+        <option value="hybrid_rrf">Hybrid RRF</option>
+        <option value="bm25">BM25 Only</option>
+        <option value="dense">Dense Only</option>
+      </select>
+      <label class="row" style="gap:4px;font-size:13px;"><input id="ollama" type="checkbox"> Ollama</label>
+      <button onclick="runQuery()">Query</button>
+      <button class="secondary" onclick="runEval()">Run Eval Suite</button>
+    </div>
+    <div id="answerBox" style="margin-top:14px;"></div>
+  </div>
+  <div class="card">
+    <strong>Evaluation Harness (BM25 vs Dense vs Hybrid RRF)</strong>
+    <div id="evalBox" class="sub" style="margin-top:8px;">Click "Run Eval Suite" to benchmark Recall@1, Recall@3, MRR@5, Faithfulness, and p95 latency.</div>
+  </div>
+</div>
+<script>
+async function runQuery() {
+  const q = document.getElementById('q').value;
+  const mode = document.getElementById('mode').value;
+  const use_ollama = document.getElementById('ollama').checked;
+  const res = await fetch('/query', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question: q, mode, use_ollama})
+  });
+  const d = await res.json();
+  document.getElementById('answerBox').innerHTML = `
+    <div class="row" style="margin-bottom:8px;">
+      <span class="badge ${d.abstained ? 'warn' : 'ok'}">${d.abstained ? 'ABSTAINED' : 'GROUNDED'}</span>
+      <span class="badge">Faithfulness: ${(d.faithfulness_score*100).toFixed(0)}%</span>
+      <span class="badge">Citation Precision: ${(d.citation_precision*100).toFixed(0)}%</span>
+      <span class="badge">${d.latency_ms} ms (${d.backend_used})</span>
+    </div>
+    <pre>${d.answer}</pre>
+  `;
+}
+async function runEval() {
+  const res = await fetch('/eval/run', {method: 'POST'});
+  const r = await res.json();
+  const rows = r.results.map(m => `<tr><td><b>${m.mode}</b></td><td>${(m.recall_at_1*100).toFixed(1)}%</td><td>${(m.recall_at_3*100).toFixed(1)}%</td><td>${m.mrr_at_5}</td><td>${(m.avg_faithfulness*100).toFixed(1)}%</td><td>${(m.abstention_accuracy*100).toFixed(1)}%</td><td>${m.p95_latency_ms} ms</td></tr>`).join('');
+  document.getElementById('evalBox').innerHTML = `<table><thead><tr><th>Mode</th><th>R@1</th><th>R@3</th><th>MRR@5</th><th>Faithfulness</th><th>Abstention</th><th>p95</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+</script>
+</body>
+</html>
